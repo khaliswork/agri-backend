@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Agri Monitoring Dashboard</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        background: #f3f7f4;
+        color: #1b365d;
+        padding: 16px;
+      }
+      .card {
+        max-width: 420px;
+        width: 100%;
+        background: #fff;
+        border-radius: 14px;
+        padding: 28px 24px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+        text-align: center;
+      }
+      h1 {
+        font-size: 1.25rem;
+        margin: 0 0 8px;
+      }
+      p {
+        margin: 0 0 16px;
+        color: #4b5563;
+        font-size: 0.95rem;
+      }
+      .error {
+        color: #b91c1c;
+        display: none;
+        margin-bottom: 14px;
+        font-size: 0.9rem;
+      }
+      button {
+        display: none;
+        background: #2f6f3e;
+        color: #fff;
+        border: 0;
+        border-radius: 8px;
+        padding: 10px 18px;
+        font-size: 0.95rem;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h1>Agri Monitoring Dashboard</h1>
+      <p id="status">Connecting to live server…</p>
+      <div id="err" class="error"></div>
+      <button id="retry" type="button" onclick="connect()">Retry</button>
+    </div>
+    <script>
+      async function fetchUrl(target) {
+        const res = await fetch(target, { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        let url = (await res.text()).trim().replace(/\/+$/, "");
+        if (!url.startsWith("https://")) throw new Error("Invalid URL");
+        return url;
+      }
+
+      async function connect() {
+        const statusEl = document.getElementById("status");
+        const errEl = document.getElementById("err");
+        const retryBtn = document.getElementById("retry");
+        errEl.style.display = "none";
+        retryBtn.style.display = "none";
+        statusEl.textContent = "Connecting to live server…";
+
+        const ts = Date.now();
+        try {
+          let url;
+          try {
+            url = await fetchUrl(
+              "https://raw.githubusercontent.com/khaliswork/agri-backend/main/live-url.txt?v=" + ts
+            );
+          } catch (_) {
+            url = await fetchUrl("./live-url.txt?v=" + ts);
+          }
+          window.location.replace(url);
+        } catch (err) {
+          statusEl.textContent = "Could not reach live server URL.";
+          errEl.textContent = err && err.message ? err.message : "Unknown error";
+          errEl.style.display = "block";
+          retryBtn.style.display = "inline-block";
+        }
+      }
+
+      connect();
+    </script>
+  </body>
+</html>
